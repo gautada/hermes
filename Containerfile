@@ -1,7 +1,7 @@
-ARG DEBIAN_VERSION=13.7
-ARG NODE_VERSION=24.20.0
+ARG DEBIAN_VERSION=13.8
+ARG NODE_VERSION=24.23.0
 ARG UV_IMAGE=ghcr.io/astral-sh/uv:latest
-ARG TIRITH_VERSION=0.4.2
+ARG TIRITH_VERSION=0.5.0
 # hadolint ignore=DL3006
 FROM ${UV_IMAGE} AS uv
 
@@ -36,7 +36,7 @@ RUN printf 'Acquire::Retries "3";\nAcquire::http::Timeout "15";\nAcquire::https:
 COPY --from=uv /uv /uvx /usr/local/bin/
 
 ARG HERMES_REPOSITORY=https://github.com/nousresearch/hermes-agent.git
-ARG HERMES_VERSION=main
+ARG HERMES_VERSION=0.23.6
 WORKDIR /opt
 RUN git clone --branch "v${HERMES_VERSION}" "${HERMES_REPOSITORY}" hermes
 WORKDIR /opt/hermes
