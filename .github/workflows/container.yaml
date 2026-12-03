@@ -4,6 +4,7 @@ name: Container CI/CD harness
 on:
   workflow_dispatch:
   pull_request:
+    types: [opened, synchronize, reopened, closed]
     branches: [dev, main]
   push:
 
@@ -13,13 +14,19 @@ permissions:
   security-events: write
 
 concurrency:
-  group: container-harness-${{ github.ref }}
+  # Key on event name + PR number (falls back to ref for push/dispatch) so that
+  # a pull_request/closed run after merge does not cancel the push run on the
+  # same base branch.
+  group: container-harness-${{ github.event_name }}-${{ github.event.pull_request.number || github.ref }}
   cancel-in-progress: true
 
 jobs:
   enforce-dev-only:
     name: Only accept promotions from dev
-    if: github.event_name == 'pull_request' && github.base_ref == 'main'
+    if: >-
+      github.event_name == 'pull_request' &&
+      github.event.action != 'closed' &&
+      github.base_ref == 'main'
     runs-on: ubuntu-latest
     timeout-minutes: 2
     steps:
@@ -33,13 +40,23 @@ jobs:
           fi
 
   base:
-    uses: gautada/cicd/.github/workflows/cicd-base.yaml@main
+    if: github.event.action != 'closed'
+    uses: gautada/cicd/.github/workflows/cicd-base.yaml@e437b78d1238f3c9e2a0f739b1fca35a7f0093cc  # main
     with:
       cicd_ref: main
 
   container:
+    if: github.event.action != 'closed'
     needs: base
-    uses: gautada/cicd/.github/workflows/cicd-container.yaml@main
+    uses: gautada/cicd/.github/workflows/cicd-container.yaml@e437b78d1238f3c9e2a0f739b1fca35a7f0093cc  # main
     secrets:
       DOCKERIO_REGISTRY: ${{ secrets.DOCKERIO_REGISTRY }}
       DOCKERIO_TOKEN: ${{ secrets.DOCKERIO_TOKEN }}
+
+  cleanup:
+    name: Delete merged branch
+    if: github.event.pull_request.merged == true
+    runs-on: ubuntu-latest
+    timeout-minutes: 2
+    steps:
+      - uses: gautada/cicd/.github/actions/delete-merged-branch@e437b78d1238f3c9e2a0f739b1fca35a7f0093cc  # main
