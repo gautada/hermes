@@ -45,7 +45,7 @@ ARG HERMES_VERSION=0.23.6
 WORKDIR /opt
 RUN git clone --branch "v${HERMES_VERSION}" "${HERMES_REPOSITORY}" hermes
 WORKDIR /opt/hermes
-ARG PYTHON_VERSION=3.13
+ARG PYTHON_VERSION=3.14
 RUN git submodule update --init --recursive \
  && uv python install "${PYTHON_VERSION}" \
  && uv sync --frozen --no-install-project --python "${PYTHON_VERSION}" \
