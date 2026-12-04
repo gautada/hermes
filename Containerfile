@@ -162,6 +162,15 @@ COPY usr/bin/container-version /usr/bin/container-version
 RUN chmod 0755 /usr/bin/container-version
 
 # ╭――――――――――――――――――╮
+# │ CONTRACT         │
+# ╰――――――――――――――――――╯
+# Verify the gautada/debian base-image contract:
+# /usr/bin/container-test  — symlink to container-health (inherited)
+# /usr/bin/container-version — overridden above with hermes version
+RUN test -x /usr/bin/container-test \
+ && test -x /usr/bin/container-version
+
+# ╭――――――――――――――――――╮
 # │ SERVICE          │
 # ╰――――――――――――――――――╯
 # Unified s6 service controlled by HERMES_MODE (gateway|dashboard|all).
