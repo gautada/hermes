@@ -52,9 +52,9 @@ RUN git submodule update --init --recursive \
        --extra all --extra messaging --extra anthropic \
        --extra matrix \
  && uv pip install --no-cache-dir --no-deps -e . \
- && npm install --prefer-offline --no-audit --workspace=web \
- && npm --prefix web run build \
- && npm cache clean --force \
+ && corepack install -g pnpm@12.15.0 \
+ && pnpm install --filter web... --frozen-lockfile \
+ && pnpm --filter web run build \
  && rm -rf .cache .npm .git /opt/hermes/tests-js \
  && rm -rf /opt/hermes/web/node_modules /opt/hermes/tests /opt/hermes/docs \
  && (find /opt/python /opt/hermes/.venv -type d -name __pycache__ -exec rm -rf {} + 2>/dev/null || true) \
