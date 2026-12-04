@@ -7,6 +7,11 @@ FROM ${UV_IMAGE} AS uv
 
 FROM docker.io/gautada/node:${NODE_VERSION} as build
 
+# gautada/node sets USER ryan (non-root); switch back to root for package
+# installs and build steps.
+# hadolint ignore=DL3002
+USER root
+
 ENV UV_PYTHON_INSTALL_DIR=/opt/python
 
 RUN printf 'Acquire::Retries "3";\nAcquire::http::Timeout "15";\nAcquire::https::Timeout "15";\n' \
@@ -254,3 +259,4 @@ ENV HERMES_WRITE_SAFE_ROOT=/home/${USER}/.hermes
 EXPOSE 8080
 EXPOSE 9119
 WORKDIR /home/hermes
+USER hermes
