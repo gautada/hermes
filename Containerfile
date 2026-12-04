@@ -1,14 +1,14 @@
 ARG DEBIAN_VERSION=13.8
-ARG NODE_VERSION=24.23.0
+ARG NODE_VERSION=26
 ARG UV_IMAGE=ghcr.io/astral-sh/uv:latest
 ARG TIRITH_VERSION=0.5.0
 # hadolint ignore=DL3006
 FROM ${UV_IMAGE} AS uv
 
-FROM docker.io/gautada/node:${NODE_VERSION} as build
+FROM docker.io/library/node:${NODE_VERSION}-bookworm-slim as build
 
-# gautada/node sets USER ryan (non-root); switch back to root for package
-# installs and build steps.
+# The official node image runs as root, so USER root is a no-op here but
+# documents the expectation for package installs and build steps.
 # hadolint ignore=DL3002
 USER root
 
@@ -20,6 +20,7 @@ RUN printf 'Acquire::Retries "3";\nAcquire::http::Timeout "15";\nAcquire::https:
  && apt-get install --yes --no-install-recommends \
       build-essential \
       cmake \
+      curl \
       git \
       libffi-dev \
       libolm-dev \
@@ -52,7 +53,7 @@ RUN git submodule update --init --recursive \
        --extra all --extra messaging --extra anthropic \
        --extra matrix \
  && uv pip install --no-cache-dir --no-deps -e . \
- && corepack install -g pnpm@12.15.0 \
+ && npm install -g pnpm@12.15.0 \
  && pnpm install --filter web... --frozen-lockfile \
  && pnpm --filter web run build \
  && rm -rf .cache .npm .git /opt/hermes/tests-js \
@@ -102,6 +103,10 @@ RUN curl --proto '=https' --tlsv1.2 -sSf https://sh.rustup.rs \
 # tool, not baked into this always-on image.
 FROM docker.io/gautada/debian:${DEBIAN_VERSION} as final
 
+# gautada/debian sets USER debian (non-root); switch to root for package
+# installs, user creation, and service setup.
+USER root
+
 LABEL org.opencontainers.image.title="hermes"
 LABEL org.opencontainers.image.description="Hermes Agent on the gautada Debian base image"
 LABEL org.opencontainers.image.source="https://github.com/gautada/hermes"
@@ -129,7 +134,7 @@ RUN printf 'Acquire::Retries "3";\nAcquire::http::Timeout "15";\nAcquire::https:
  && apt-get update \
  && apt-get --yes --no-install-recommends upgrade \
  && apt-get install --yes --no-install-recommends \
-      procps ripgrep zlib1g git jq sqlite3 \
+      procps ripgrep zlib1g git jq sqlite3 libatomic1 \
  && apt-get clean \
  && rm -rf /var/lib/apt/lists/*
 # ATG removed ffmpeg
@@ -147,8 +152,8 @@ RUN /usr/sbin/usermod -l $USER $OLDUSER \
  && /bin/echo "$USER:$USER" | /usr/sbin/chpasswd \
  && ln -fsv /mnt/volumes/data /home/${USER}/.hermes
 
-COPY --from=build /usr/bin/node /usr/bin/node
-COPY --from=build /usr/lib/node_modules/npm /usr/lib/node_modules/npm
+COPY --from=build /usr/local/bin/node /usr/bin/node
+COPY --from=build /usr/local/lib/node_modules/npm /usr/lib/node_modules/npm
 RUN ln -s /usr/lib/node_modules/npm/bin/npm-cli.js /usr/bin/npm \
  && ln -s /usr/lib/node_modules/npm/bin/npx-cli.js /usr/bin/npx
 COPY --from=build /opt/python /opt/python
