@@ -106,6 +106,10 @@ FROM docker.io/gautada/debian:${DEBIAN_VERSION} as final
 # installs, user creation, and service setup.
 USER root
 
+# Carry the build-time version into runtime so container-version can report it.
+ARG HERMES_VERSION
+ENV HERMES_VERSION=${HERMES_VERSION}
+
 LABEL org.opencontainers.image.title="hermes"
 LABEL org.opencontainers.image.description="Hermes Agent on the gautada Debian base image"
 LABEL org.opencontainers.image.source="https://github.com/gautada/hermes"
