@@ -1,11 +1,16 @@
-ARG DEBIAN_VERSION=13.7
-ARG NODE_VERSION=24.20.0
+ARG DEBIAN_VERSION=13.8
+ARG NODE_VERSION=26.14.0
 ARG UV_IMAGE=ghcr.io/astral-sh/uv:latest
-ARG TIRITH_VERSION=0.4.2
+ARG TIRITH_VERSION=0.5.0
 # hadolint ignore=DL3006
 FROM ${UV_IMAGE} AS uv
 
 FROM docker.io/gautada/node:${NODE_VERSION} as build
+
+# gautada/node ends with USER ryan (non-root); switch to root for package
+# installs and build steps.
+# hadolint ignore=DL3002
+USER root
 
 ENV UV_PYTHON_INSTALL_DIR=/opt/python
 
@@ -36,20 +41,20 @@ RUN printf 'Acquire::Retries "3";\nAcquire::http::Timeout "15";\nAcquire::https:
 COPY --from=uv /uv /uvx /usr/local/bin/
 
 ARG HERMES_REPOSITORY=https://github.com/nousresearch/hermes-agent.git
-ARG HERMES_VERSION=main
+ARG HERMES_VERSION=0.23.6
 WORKDIR /opt
 RUN git clone --branch "v${HERMES_VERSION}" "${HERMES_REPOSITORY}" hermes
 WORKDIR /opt/hermes
-ARG PYTHON_VERSION=3.13
+ARG PYTHON_VERSION=3.14
 RUN git submodule update --init --recursive \
  && uv python install "${PYTHON_VERSION}" \
  && uv sync --frozen --no-install-project --python "${PYTHON_VERSION}" \
        --extra all --extra messaging --extra anthropic \
        --extra matrix \
  && uv pip install --no-cache-dir --no-deps -e . \
- && npm install --prefer-offline --no-audit --workspace=web \
- && npm --prefix web run build \
- && npm cache clean --force \
+ && corepack install -g pnpm@12.15.0 \
+ && pnpm install --filter web... --frozen-lockfile \
+ && pnpm --filter web run build \
  && rm -rf .cache .npm .git /opt/hermes/tests-js \
  && rm -rf /opt/hermes/web/node_modules /opt/hermes/tests /opt/hermes/docs \
  && (find /opt/python /opt/hermes/.venv -type d -name __pycache__ -exec rm -rf {} + 2>/dev/null || true) \
@@ -97,6 +102,10 @@ RUN curl --proto '=https' --tlsv1.2 -sSf https://sh.rustup.rs \
 # tool, not baked into this always-on image.
 FROM docker.io/gautada/debian:${DEBIAN_VERSION} as final
 
+# gautada/debian sets USER debian (non-root); switch to root for package
+# installs, user creation, and service setup.
+USER root
+
 LABEL org.opencontainers.image.title="hermes"
 LABEL org.opencontainers.image.description="Hermes Agent on the gautada Debian base image"
 LABEL org.opencontainers.image.source="https://github.com/gautada/hermes"
@@ -124,7 +133,7 @@ RUN printf 'Acquire::Retries "3";\nAcquire::http::Timeout "15";\nAcquire::https:
  && apt-get update \
  && apt-get --yes --no-install-recommends upgrade \
  && apt-get install --yes --no-install-recommends \
-      procps ripgrep zlib1g git jq sqlite3 \
+      procps ripgrep zlib1g git jq sqlite3 libatomic1 \
  && apt-get clean \
  && rm -rf /var/lib/apt/lists/*
 # ATG removed ffmpeg
@@ -160,6 +169,15 @@ RUN npm --version \
 # version expected by the container version and health mechanisms.
 COPY usr/bin/container-version /usr/bin/container-version
 RUN chmod 0755 /usr/bin/container-version
+
+# ╭――――――――――――――――――╮
+# │ CONTRACT         │
+# ╰――――――――――――――――――╯
+# Verify the gautada/debian base-image contract:
+# /usr/bin/container-test  — symlink to container-health (inherited)
+# /usr/bin/container-version — overridden above with hermes version
+RUN test -x /usr/bin/container-test \
+ && test -x /usr/bin/container-version
 
 # ╭――――――――――――――――――╮
 # │ SERVICE          │
@@ -245,3 +263,4 @@ ENV HERMES_WRITE_SAFE_ROOT=/home/${USER}/.hermes
 EXPOSE 8080
 EXPOSE 9119
 WORKDIR /home/hermes
+USER hermes
