@@ -1,14 +1,14 @@
 ARG DEBIAN_VERSION=13.8
-ARG NODE_VERSION=26
+ARG NODE_VERSION=26.14.0
 ARG UV_IMAGE=ghcr.io/astral-sh/uv:latest
 ARG TIRITH_VERSION=0.5.0
 # hadolint ignore=DL3006
 FROM ${UV_IMAGE} AS uv
 
-FROM docker.io/library/node:${NODE_VERSION}-bookworm-slim as build
+FROM docker.io/gautada/node:${NODE_VERSION} as build
 
-# The official node image runs as root, so USER root is a no-op here but
-# documents the expectation for package installs and build steps.
+# gautada/node ends with USER ryan (non-root); switch to root for package
+# installs and build steps.
 # hadolint ignore=DL3002
 USER root
 
@@ -20,7 +20,6 @@ RUN printf 'Acquire::Retries "3";\nAcquire::http::Timeout "15";\nAcquire::https:
  && apt-get install --yes --no-install-recommends \
       build-essential \
       cmake \
-      curl \
       git \
       libffi-dev \
       libolm-dev \
@@ -53,7 +52,7 @@ RUN git submodule update --init --recursive \
        --extra all --extra messaging --extra anthropic \
        --extra matrix \
  && uv pip install --no-cache-dir --no-deps -e . \
- && npm install -g pnpm@12.15.0 \
+ && corepack install -g pnpm@12.15.0 \
  && pnpm install --filter web... --frozen-lockfile \
  && pnpm --filter web run build \
  && rm -rf .cache .npm .git /opt/hermes/tests-js \
@@ -152,8 +151,8 @@ RUN /usr/sbin/usermod -l $USER $OLDUSER \
  && /bin/echo "$USER:$USER" | /usr/sbin/chpasswd \
  && ln -fsv /mnt/volumes/data /home/${USER}/.hermes
 
-COPY --from=build /usr/local/bin/node /usr/bin/node
-COPY --from=build /usr/local/lib/node_modules/npm /usr/lib/node_modules/npm
+COPY --from=build /usr/bin/node /usr/bin/node
+COPY --from=build /usr/lib/node_modules/npm /usr/lib/node_modules/npm
 RUN ln -s /usr/lib/node_modules/npm/bin/npm-cli.js /usr/bin/npm \
  && ln -s /usr/lib/node_modules/npm/bin/npx-cli.js /usr/bin/npx
 COPY --from=build /opt/python /opt/python
