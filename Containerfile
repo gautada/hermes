@@ -189,7 +189,8 @@ RUN test -x /usr/bin/container-test \
 # Unified s6 service controlled by HERMES_MODE (gateway|dashboard|all).
 # Default: gateway only. See README.md for configuration details.
 COPY etc/services.d/hermes/run /etc/services.d/hermes/run
-RUN chmod 0755 /etc/services.d/hermes/run
+RUN chmod 0755 /etc/services.d/hermes/run \
+ && chown -R ${USER}:${USER} /etc/services.d/hermes
 
 # ╭――――――――――――――――――╮
 # │ PAPERCLIP        │
