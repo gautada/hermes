@@ -34,11 +34,11 @@ HERMES_BIN="/opt/hermes/.venv/bin/hermes"
 
 case "${HERMES_MODE}" in
   gateway)
-    exec "${HERMES_BIN}" gateway run
+    exec s6-setuidgid "${APP_USER}" "${HERMES_BIN}" gateway run
     ;;
 
   dashboard)
-    exec "${HERMES_BIN}" dashboard \
+    exec s6-setuidgid "${APP_USER}" "${HERMES_BIN}" dashboard \
       --host "${HERMES_DASHBOARD_HOST}" \
       --port "${HERMES_DASHBOARD_PORT}" \
       --gateway-url "${HERMES_GATEWAY_URL}"
@@ -47,7 +47,7 @@ case "${HERMES_MODE}" in
   all)
     # Start the gateway in the background, then run the dashboard.
     # If either dies, this script exits and s6 restarts everything.
-    "${HERMES_BIN}" gateway run &
+    s6-setuidgid "${APP_USER}" "${HERMES_BIN}" gateway run &
     GATEWAY_PID=$!
 
     trap 'kill ${GATEWAY_PID} 2>/dev/null; exit 1' INT TERM
@@ -61,7 +61,7 @@ case "${HERMES_MODE}" in
     fi
 
     # Run the dashboard; if it exits we clean up.
-    "${HERMES_BIN}" dashboard \
+    s6-setuidgid "${APP_USER}" "${HERMES_BIN}" dashboard \
       --host "${HERMES_DASHBOARD_HOST}" \
       --port "${HERMES_DASHBOARD_PORT}" \
       --gateway-url "${HERMES_GATEWAY_URL}" &
