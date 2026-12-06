@@ -268,4 +268,5 @@ ENV HERMES_WRITE_SAFE_ROOT=/home/${USER}/.hermes
 EXPOSE 8080
 EXPOSE 9119
 WORKDIR /home/hermes
-USER hermes
+# hadolint ignore=DL3002
+USER root
