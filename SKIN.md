@@ -26,80 +26,78 @@ tweaks pushed to the PVC copy.
 
 ## Skin file anatomy
 
-```yaml
-name: blue-infra                          # lowercase, hyphen-safe
-description: Cool blues — agent identity  # one-liner shown in /skin list
+    name: blue-infra                          # lowercase, hyphen-safe
+    description: Cool blues — agent identity  # one-liner shown in /skin list
 
-colors:
-  background: "#0a1628"       # app background (TUI + GUI)
-  ui_accent: "#5b9bf5"        # headings, links, chevrons
-  banner_accent: "#5b9bf5"    # banner accent color
-  ui_tool: "#3dc9f0"          # tool-call marker (the dot/spinner)
-  ui_thinking: "#6a7fa8"      # reasoning text
-  banner_title: "#a0d2ff"     # heading / primary text
-  banner_text: "#d0dff0"      # body text
-  ui_text: "#d0dff0"          # user messages
-  ui_primary: "#a0d2ff"       # primary labels
-  ui_label: "#8baac8"         # secondary labels
-  banner_dim: "#4a6a8a"       # muted / secondary
-  banner_border: "#1e3554"    # borders
-  ui_border: "#1e3554"        # borders
-  ui_ok: "#4ae0a0"            # success (keep recognizably green)
-  ui_warn: "#f0c050"          # warning (keep recognizably amber)
-  ui_error: "#f06070"         # error (keep recognizably red)
-  prompt: "#5b9bf5"           # prompt symbol color
-  input_rule: "#3d7ad0"       # input separator line
-  response_border: "#3dc9f0"  # response frame border
-  status_bar_bg: "#061020"    # status bar background
-  status_bar_text: "#d0dff0"  # status bar text
-  status_bar_good: "#4ae0a0"  # status bar healthy
-  status_bar_warn: "#f0c050"  # status bar warning
-  status_bar_critical: "#f06070"  # status bar critical
-  session_label: "#a0d2ff"    # session label color
-  session_border: "#1e3554"   # session border
-  diff_added: "#4ae0a0"       # diff added line
-  diff_removed: "#f06070"     # diff removed line
-  diff_added_word: "#60f0b0"  # diff added word highlight
-  diff_removed_word: "#ff8090" # diff removed word highlight
-  syntax_string: "#7ec8e3"    # code syntax: strings
-  syntax_number: "#a0d2ff"    # code syntax: numbers
-  syntax_keyword: "#5b9bf5"   # code syntax: keywords
-  syntax_comment: "#4a6a8a"   # code syntax: comments
-  completion_menu_bg: "#0e1e38"        # autocomplete menu bg
-  completion_menu_current_bg: "#1e3554" # autocomplete selected bg
+    colors:
+      background: "#0a1628"       # app background (TUI + GUI)
+      ui_accent: "#5b9bf5"        # headings, links, chevrons
+      banner_accent: "#5b9bf5"    # banner accent color
+      ui_tool: "#3dc9f0"          # tool-call marker (the dot/spinner)
+      ui_thinking: "#6a7fa8"      # reasoning text
+      banner_title: "#a0d2ff"     # heading / primary text
+      banner_text: "#d0dff0"      # body text
+      ui_text: "#d0dff0"          # user messages
+      ui_primary: "#a0d2ff"       # primary labels
+      ui_label: "#8baac8"         # secondary labels
+      banner_dim: "#4a6a8a"       # muted / secondary
+      banner_border: "#1e3554"    # borders
+      ui_border: "#1e3554"        # borders
+      ui_ok: "#4ae0a0"            # success (keep recognizably green)
+      ui_warn: "#f0c050"          # warning (keep recognizably amber)
+      ui_error: "#f06070"         # error (keep recognizably red)
+      prompt: "#5b9bf5"           # prompt symbol color
+      input_rule: "#3d7ad0"       # input separator line
+      response_border: "#3dc9f0"  # response frame border
+      status_bar_bg: "#061020"    # status bar background
+      status_bar_text: "#d0dff0"  # status bar text
+      status_bar_good: "#4ae0a0"  # status bar healthy
+      status_bar_warn: "#f0c050"  # status bar warning
+      status_bar_critical: "#f06070"  # status bar critical
+      session_label: "#a0d2ff"    # session label color
+      session_border: "#1e3554"   # session border
+      diff_added: "#4ae0a0"       # diff added line
+      diff_removed: "#f06070"     # diff removed line
+      diff_added_word: "#60f0b0"  # diff added word highlight
+      diff_removed_word: "#ff8090" # diff removed word highlight
+      syntax_string: "#7ec8e3"    # code syntax: strings
+      syntax_number: "#a0d2ff"    # code syntax: numbers
+      syntax_keyword: "#5b9bf5"   # code syntax: keywords
+      syntax_comment: "#4a6a8a"   # code syntax: comments
+      completion_menu_bg: "#0e1e38"        # autocomplete menu bg
+      completion_menu_current_bg: "#1e3554" # autocomplete selected bg
 
-# Custom spinner (optional — omit to keep defaults)
-spinner:
-  waiting_faces: ["(⚙)", "(▶)", "(⟳)"]
-  thinking_faces: ["(⚙)", "(◈)", "(⟳)"]
-  thinking_verbs:
-    - "scanning nodes"
-    - "tracing routes"
-    - "resolving state"
-  wings:
-    - ["◇", "◇"]
-    - ["⟨", "⟩"]
+    # Custom spinner (optional — omit to keep defaults)
+    spinner:
+      waiting_faces: ["(⚙)", "(▶)", "(⟳)"]
+      thinking_faces: ["(⚙)", "(◈)", "(⟳)"]
+      thinking_verbs:
+        - "scanning nodes"
+        - "tracing routes"
+        - "resolving state"
+      wings:
+        - ["◇", "◇"]
+        - ["⟨", "⟩"]
 
-# Branding — this is the identity section
-branding:
-  agent_name: "Ren Nakatomi"               # shown in welcome box, status bar
-  welcome: "Ren Nakatomi online."           # welcome message
-  goodbye: "Ren out. ◇"                     # exit message
-  response_label: " ◇ Ren "                 # label on every response (replaces " ☤ Hermes ")
-  prompt_symbol: "❯"                        # input prompt character
-  help_header: "(◇) Available Commands"     # /help header
+    # Branding — this is the identity section
+    branding:
+      agent_name: "Ren Nakatomi"               # shown in welcome box, status bar
+      welcome: "Ren Nakatomi online."           # welcome message
+      goodbye: "Ren out. ◇"                     # exit message
+      response_label: " ◇ Ren "                 # label on every response (replaces " ☤ Hermes ")
+      prompt_symbol: "❯"                        # input prompt character
+      help_header: "(◇) Available Commands"     # /help header
 
-tool_prefix: "┊"     # prefix on tool-call output lines
+    tool_prefix: "┊"     # prefix on tool-call output lines
 
-# Title banner — Rich-markup ASCII art replacing the HERMES AGENT block letters.
-# Use [bold #hex]...[/] or [#hex]...[/] Rich tags for color.
-# Generate block letters at https://patorjk.com/software/taag/ (font: ANSI Shadow)
-banner_logo: "[bold #5b9bf5]██████╗ ███████╗███╗   ██╗[/]\n..."
+    # Title banner — Rich-markup ASCII art replacing the HERMES AGENT block letters.
+    # Use [bold #hex]...[/] or [#hex]...[/] Rich tags for color.
+    # Generate block letters at https://patorjk.com/software/taag/ (font: ANSI Shadow)
+    banner_logo: "[bold #5b9bf5]██████╗ ███████╗███╗   ██╗[/]\n..."
 
-# Hero art — Rich-markup braille/ASCII art replacing the caduceus.
-# Keep it roughly 14-16 lines tall and 30-40 braille chars wide.
-banner_hero: "[#5b9bf5]⠀⠀⠀⠀art here⠀⠀⠀⠀[/]\n..."
-```
+    # Hero art — Rich-markup braille/ASCII art replacing the caduceus.
+    # Keep it roughly 14-16 lines tall and 30-40 braille chars wide.
+    banner_hero: "[#5b9bf5]⠀⠀⠀⠀art here⠀⠀⠀⠀[/]\n..."
 
 ## Key branding fields
 
@@ -137,14 +135,12 @@ banner_hero: "[#5b9bf5]⠀⠀⠀⠀art here⠀⠀⠀⠀[/]\n..."
 In the agent's Containerfile, after the USER section and before the
 final WORKDIR:
 
-```dockerfile
-# ╭――――――――――――――――――――╮
-# │ SKIN               │
-# ╰――――――――――――――――――――╯
-RUN mkdir -p /home/${USER}/.hermes/skins
-COPY --chown=${USER}:${USER} agent-skin.yaml \
-     /home/${USER}/.hermes/skins/<skin-name>.yaml
-```
+    # ╭――――――――――――――――――――╮
+    # │ SKIN               │
+    # ╰――――――――――――――――――――╯
+    RUN mkdir -p /home/${USER}/.hermes/skins
+    COPY --chown=${USER}:${USER} agent-skin.yaml \
+         /home/${USER}/.hermes/skins/<skin-name>.yaml
 
 The skin file is then baked into the image. On first run, set it active:
 
@@ -156,6 +152,7 @@ on the PVC and survives image upgrades.
 ## Iterating on a skin
 
 For live iteration without rebuilds:
+
 - Edit the PVC copy directly: `~/.hermes/skins/<name>.yaml`
 - Use `hermes skin set <key> <hex>` to tweak one color at a time
 - Changes repaint within ~1 second across all surfaces
