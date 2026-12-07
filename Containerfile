@@ -52,11 +52,8 @@ RUN git submodule update --init --recursive \
        --extra all --extra messaging --extra anthropic \
        --extra matrix \
  && uv pip install --no-cache-dir --no-deps -e . \
- && corepack install -g pnpm@12.15.0 \
- && pnpm install --filter web... --frozen-lockfile \
- && pnpm --filter web run build \
- && rm -rf .cache .npm .git /opt/hermes/tests-js \
- && rm -rf /opt/hermes/web/node_modules /opt/hermes/tests /opt/hermes/docs \
+ && rm -rf .cache .git /opt/hermes/tests-js \
+ && rm -rf /opt/hermes/web /opt/hermes/tests /opt/hermes/docs \
  && (find /opt/python /opt/hermes/.venv -type d -name __pycache__ -exec rm -rf {} + 2>/dev/null || true) \
  && (find /opt/python /opt/hermes/.venv -type d \( -name tests -o -name test \) -exec rm -rf {} + 2>/dev/null || true) \
  && (find /opt/python /opt/hermes/.venv -name "*.pyc" -delete 2>/dev/null || true) \
@@ -96,10 +93,10 @@ RUN curl --proto '=https' --tlsv1.2 -sSf https://sh.rustup.rs \
 # ╭――――――――――――――――――――――――――――╮
 # │ FINAL                      │
 # ╰――――――――――――――――――――――――――――╯
-# Only what a running headless Hermes gateway + web dashboard actually needs.
-# No compilers, no dev headers — building C/Python/JS code on request is
-# delegated to on-demand podman/docker build environments via the docker
-# tool, not baked into this always-on image.
+# Only what a running headless Hermes gateway actually needs.
+# No compilers, no dev headers, no Node.js, no web dashboard — this image
+# serves API/WS only. The bind address (0.0.0.0:9119) is set in
+# ~/.hermes/config.yaml, supplied by the downstream agent container.
 FROM docker.io/gautada/debian:${DEBIAN_VERSION} as final
 
 # gautada/debian sets USER debian (non-root); switch to root for package
@@ -118,26 +115,21 @@ LABEL org.opencontainers.image.licenses="MIT"
 ENV DEBIAN_FRONTEND=noninteractive \
     HERMES_WRITE_SAFE_ROOT=/home/hermes/.hermes \
     HERMES_DISABLE_LAZY_INSTALLS=1 \
-    HERMES_WEB_DIST=/opt/hermes/hermes_cli/web_dist \
     PLAYWRIGHT_BROWSERS_PATH=/opt/hermes/.playwright \
     PYTHONUNBUFFERED=1 \
     PYTHONDONTWRITEBYTECODE=1 \
-    PATH=/opt/hermes/.venv/bin:/usr/local/bin:/usr/bin:/bin \
-    NODE_OPTIONS=--dns-result-order=ipv4first
+    PATH=/opt/hermes/.venv/bin:/usr/local/bin:/usr/bin:/bin
 
-# Runtime-only packages, backing actual Hermes tools rather than the build:
-# docker-cli (docker tool / delegated build environments), ffmpeg (voice,
-# video), git + openssh-client (git/skills/project tools), procps (terminal,
-# process tools), ripgrep (file search), iputils-ping (network diagnostics),
-# zlib1g (dynamically linked by Pillow's vendored image codecs). No compiler,
-# no dev headers, no system Python — the copied .venv brings its own
-# self-contained interpreter.
+# Runtime-only packages: git + openssh-client (git/skills/project tools),
+# procps (terminal, process tools), ripgrep (file search). No compiler,
+# no dev headers, no Node.js — the copied .venv brings its own
+# self-contained Python interpreter.
 RUN printf 'Acquire::Retries "3";\nAcquire::http::Timeout "15";\nAcquire::https::Timeout "15";\n' \
       > /etc/apt/apt.conf.d/99-retry \
  && apt-get update \
  && apt-get --yes --no-install-recommends upgrade \
  && apt-get install --yes --no-install-recommends \
-      procps ripgrep zlib1g git jq sqlite3 libatomic1 \
+      procps ripgrep zlib1g git jq sqlite3 \
  && apt-get clean \
  && rm -rf /var/lib/apt/lists/*
 # ATG removed ffmpeg
@@ -155,15 +147,10 @@ RUN /usr/sbin/usermod -l $USER $OLDUSER \
  && /bin/echo "$USER:$USER" | /usr/sbin/chpasswd \
  && ln -fsv /mnt/volumes/data /home/${USER}/.hermes
 
-COPY --from=build /usr/bin/node /usr/bin/node
-COPY --from=build /usr/lib/node_modules/npm /usr/lib/node_modules/npm
-RUN ln -s /usr/lib/node_modules/npm/bin/npm-cli.js /usr/bin/npm \
- && ln -s /usr/lib/node_modules/npm/bin/npx-cli.js /usr/bin/npx
 COPY --from=build /opt/python /opt/python
 COPY --from=build --chown=hermes:hermes /opt/hermes /opt/hermes
 # Protect that everything is working
-RUN npm --version \
- && /opt/hermes/.venv/bin/python --version \
+RUN /opt/hermes/.venv/bin/python --version \
  && /opt/hermes/.venv/bin/hermes --help >/dev/null
 
 # ╭――――――――――――――――――╮
@@ -186,8 +173,8 @@ RUN test -x /usr/bin/container-test \
 # ╭――――――――――――――――――╮
 # │ SERVICE          │
 # ╰――――――――――――――――――╯
-# Unified s6 service controlled by HERMES_MODE (gateway|dashboard|all).
-# Default: gateway only. See README.md for configuration details.
+# s6 service runs the gateway only (API/WS server).
+# Bind address configured via ~/.hermes/config.yaml in the downstream container.
 COPY etc/services.d/hermes/run /etc/services.d/hermes/run
 RUN chmod 0755 /etc/services.d/hermes/run \
  && chown -R ${USER}:${USER} /etc/services.d/hermes
@@ -209,7 +196,7 @@ RUN mkdir -p /home/${USER}/.config/tirith \
 # drop-in script (etc/health.d/tirith-check), exercised by container-test
 # in the CI test stage.
 
-# EXPOSE 8080/tcp 9119/tcp 8645/tcp
+# EXPOSE 9119/tcp 8645/tcp
 WORKDIR /home/hermes/.hermes
 RUN mkdir -p /home/${USER}/.local/bin \
  && ln -fsv /opt/hermes/.venv/bin/hermes /home/${USER}/.local/bin/hermes \
@@ -265,7 +252,6 @@ RUN chmod 0755 /etc/health.d/tirith-check \
 
 ENV HERMES_WRITE_SAFE_ROOT=/home/${USER}/.hermes
 
-EXPOSE 8080
 EXPOSE 9119
 WORKDIR /home/hermes
 # hadolint ignore=DL3002
