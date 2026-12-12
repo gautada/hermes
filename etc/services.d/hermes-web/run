@@ -1,0 +1,23 @@
+#!/bin/sh
+exec 2>&1
+
+# ╭──────────────────────────────────────────────────────────────╮
+# │ Hermes HTTP/WS API server s6 service                        │
+# │                                                              │
+# │ Runs `hermes serve` — the JSON-RPC/WebSocket backend that    │
+# │ the Hermes desktop app connects to. Binds to 0.0.0.0:9119   │
+# │ so it is reachable from outside the container.               │
+# │ --skip-build avoids rebuilding the web dist (pre-built in    │
+# │ the Python package).                                         │
+# ╰──────────────────────────────────────────────────────────────╯
+
+APP_USER=$(id -nu 1000)
+HOME="/home/${APP_USER}"
+export HOME
+
+HERMES_WRITE_SAFE_ROOT="${HOME}/.hermes"
+export HERMES_WRITE_SAFE_ROOT
+
+HERMES_BIN="/opt/hermes/.venv/bin/hermes"
+
+exec s6-setuidgid "${APP_USER}" "${HERMES_BIN}" serve --host 0.0.0.0 --port 9119 --skip-build
