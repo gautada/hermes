@@ -174,13 +174,20 @@ RUN test -x /usr/bin/container-test \
 # ╭――――――――――――――――――╮
 # │ SERVICES         │
 # ╰――――――――――――――――――╯
-# Two s6-supervised services:
-#   hermes     — messaging gateway (port configured in config.yaml, default 8642)
-#   hermes-web — HTTP/WebSocket API server for the desktop app (port 9119)
-COPY etc/services.d/hermes/run /etc/services.d/hermes/run
-COPY etc/services.d/hermes-web/run /etc/services.d/hermes-web/run
-RUN chmod 0755 /etc/services.d/hermes/run /etc/services.d/hermes-web/run \
- && chown -R ${USER}:${USER} /etc/services.d/hermes /etc/services.d/hermes-web
+# Two s6-supervised services, both shipped in a "down" state by default.
+# The `down` file prevents s6 from starting the service at boot. Downstream
+# agent Containerfiles remove the `down` file for the services they need:
+#   RUN rm /etc/services.d/gateway/down
+#   RUN rm /etc/services.d/dashboard/down
+#
+#   gateway   — messaging gateway (port configured in config.yaml, default 8642)
+#   dashboard — HTTP/WebSocket API server for the desktop app (port 9119)
+COPY etc/services.d/gateway/run /etc/services.d/gateway/run
+COPY etc/services.d/gateway/down /etc/services.d/gateway/down
+COPY etc/services.d/dashboard/run /etc/services.d/dashboard/run
+COPY etc/services.d/dashboard/down /etc/services.d/dashboard/down
+RUN chmod 0755 /etc/services.d/gateway/run /etc/services.d/dashboard/run \
+ && chown -R ${USER}:${USER} /etc/services.d/gateway /etc/services.d/dashboard
 
 # ╭――――――――――――――――――╮
 # │ PAPERCLIP        │
