@@ -6,20 +6,48 @@ built on
 [`docker.io/gautada/debian:13.6`](https://hub.docker.com/r/gautada/debian).
 
 The image installs the Hermes CLI, gateway, and HTTP/WebSocket API server. At
-runtime, the `gautada/debian` s6 supervisor starts the base image's cron
-service and two Hermes services:
+runtime, the `gautada/debian` s6 supervisor manages two Hermes services:
 
 | Surface | s6 service | Command | Default port | Purpose |
 |---|---|---|---|---|
 | Hermes CLI | — | `hermes` | — | Interactive CLI and TUI, run on demand |
-| HTTP/WS API server | `hermes-web` | `hermes serve` | 9119 | JSON-RPC/WebSocket backend for the Hermes desktop app |
-| Messaging gateway | `hermes` | `hermes gateway run` | 8642 | OpenAI-compatible API, Paperclip heartbeats |
+| HTTP/WS API server | `dashboard` | `hermes serve` | 9119 | JSON-RPC/WebSocket backend for the Hermes desktop app |
+| Messaging gateway | `gateway` | `hermes gateway run` | 8642 | OpenAI-compatible API, Paperclip heartbeats |
 
-Both services start automatically under s6 supervision when the container
-boots. The gateway bind address and port are configured in
-`~/.hermes/config.yaml` (supplied by the downstream agent container). The
-HTTP/WS API server binds to `0.0.0.0:9119` with `--skip-build` (web
-distribution is pre-built in the Python package).
+**Both services ship in a down state by default.** Each service directory
+contains a `down` file that prevents s6 from auto-starting it at boot. This
+gives downstream agent containers explicit control over which daemons run.
+
+The gateway bind address and port are configured in `~/.hermes/config.yaml`
+(supplied by the downstream agent container). The HTTP/WS API server binds to
+`0.0.0.0:9119` with `--skip-build` (web distribution is pre-built in the
+Python package).
+
+## Enabling services in a downstream Containerfile
+
+Remove the `down` file for each service the agent needs:
+
+```dockerfile
+# Enable the messaging gateway
+RUN rm /etc/services.d/gateway/down
+
+# Enable the HTTP/WS dashboard
+RUN rm /etc/services.d/dashboard/down
+```
+
+Only the services whose `down` file is removed will start when the container
+boots. Services left in the down state are still supervised by s6 and can be
+started manually at runtime:
+
+```sh
+# Start a service at runtime
+rm /etc/services.d/gateway/down
+s6-svc -u /run/service/gateway
+
+# Stop a service at runtime
+touch /etc/services.d/gateway/down
+s6-svc -d /run/service/gateway
+```
 
 Hermes runs as the unprivileged `hermes` user (the base image's `debian` user,
 renamed — following the same pattern as other `gautada` containers). Its home
