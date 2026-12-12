@@ -2,13 +2,15 @@
 exec 2>&1
 
 # ╭──────────────────────────────────────────────────────────────╮
-# │ Hermes HTTP/WS API server s6 service                        │
+# │ Hermes web dashboard s6 service                              │
 # │                                                              │
-# │ Runs `hermes serve` — the JSON-RPC/WebSocket backend that    │
+# │ Runs `hermes dashboard` — the full web admin panel with      │
+# │ embedded chat, session management, and API endpoints that    │
 # │ the Hermes desktop app connects to. Binds to 0.0.0.0:9119   │
 # │ so it is reachable from outside the container.               │
-# │ --skip-build avoids rebuilding the web dist (pre-built in    │
-# │ the Python package).                                         │
+# │ --skip-build serves pre-compiled assets from the image       │
+# │ build (no Node.js needed at runtime).                        │
+# │ --no-open prevents attempting to launch a browser.           │
 # ╰──────────────────────────────────────────────────────────────╯
 
 APP_USER=$(id -nu 1000)
@@ -20,4 +22,4 @@ export HERMES_WRITE_SAFE_ROOT
 
 HERMES_BIN="/opt/hermes/.venv/bin/hermes"
 
-exec s6-setuidgid "${APP_USER}" "${HERMES_BIN}" serve --host 0.0.0.0 --port 9119 --skip-build
+exec s6-setuidgid "${APP_USER}" "${HERMES_BIN}" dashboard --host 0.0.0.0 --port 9119 --skip-build --no-open

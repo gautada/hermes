@@ -51,9 +51,26 @@ RUN git submodule update --init --recursive \
  && uv sync --frozen --no-install-project --python "${PYTHON_VERSION}" \
        --extra all --extra messaging --extra anthropic \
        --extra matrix \
- && uv pip install --no-cache-dir --no-deps -e . \
- && rm -rf .cache .git /opt/hermes/tests-js \
+ && uv pip install --no-cache-dir --no-deps -e .
+
+# ╭――――――――――――――――――╮
+# │ WEB DASHBOARD    │
+# ╰――――――――――――――――――╯
+# Build the web dashboard frontend so `hermes dashboard --skip-build` can serve
+# pre-built assets at runtime without needing Node.js in the final image.
+# pnpm is pinned in pm/lock.json; install it, fetch web workspace dependencies,
+# and compile the Vite/Rolldown bundle into hermes_cli/web_dist/.
+# hadolint ignore=DL3016
+RUN npm install -g pnpm@12.15.0 \
+ && pnpm install --frozen-lockfile --filter web... \
+ && HERMES_WEB_BUILD_LIGHT=1 pnpm --dir web run build \
+ && npm uninstall -g pnpm
+
+# Clean up source, caches, and dev artifacts — keep hermes_cli/web_dist/.
+RUN rm -rf .cache .git /opt/hermes/tests-js \
  && rm -rf /opt/hermes/web /opt/hermes/tests /opt/hermes/docs \
+ && rm -rf /opt/hermes/node_modules /opt/hermes/apps \
+ && rm -rf /opt/hermes/ui-tui /opt/hermes/scripts \
  && (find /opt/python /opt/hermes/.venv -type d -name __pycache__ -exec rm -rf {} + 2>/dev/null || true) \
  && (find /opt/python /opt/hermes/.venv -type d \( -name tests -o -name test \) -exec rm -rf {} + 2>/dev/null || true) \
  && (find /opt/python /opt/hermes/.venv -name "*.pyc" -delete 2>/dev/null || true) \
@@ -93,9 +110,10 @@ RUN curl --proto '=https' --tlsv1.2 -sSf https://sh.rustup.rs \
 # ╭――――――――――――――――――――――――――――╮
 # │ FINAL                      │
 # ╰――――――――――――――――――――――――――――╯
-# Only what a running headless Hermes instance needs: gateway (port from
-# config.yaml, default 8642) and HTTP/WS API server (port 9119).
-# No compilers, no dev headers, no Node.js — this image serves headless only.
+# Runtime image: gateway (port from config.yaml, default 8642) and the web
+# dashboard (port 9119) with pre-built frontend assets from the build stage.
+# No compilers, no dev headers, no Node.js — the dashboard serves pre-compiled
+# static assets via `hermes dashboard --skip-build`.
 # The gateway bind address is set in ~/.hermes/config.yaml, supplied by the
 # downstream agent container.
 FROM docker.io/gautada/debian:${DEBIAN_VERSION} as final
@@ -181,7 +199,7 @@ RUN test -x /usr/bin/container-test \
 #   RUN rm /etc/services.d/dashboard/down
 #
 #   gateway   — messaging gateway (port configured in config.yaml, default 8642)
-#   dashboard — HTTP/WebSocket API server for the desktop app (port 9119)
+#   dashboard — full web dashboard with admin UI and embedded chat (port 9119)
 COPY etc/services.d/gateway/run /etc/services.d/gateway/run
 COPY etc/services.d/gateway/down /etc/services.d/gateway/down
 COPY etc/services.d/dashboard/run /etc/services.d/dashboard/run
