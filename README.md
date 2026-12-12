@@ -5,16 +5,21 @@ Container packaging for
 built on
 [`docker.io/gautada/debian:13.6`](https://hub.docker.com/r/gautada/debian).
 
-The image installs the Hermes CLI, gateway, web interface, and terminal UI. At
+The image installs the Hermes CLI, gateway, and HTTP/WebSocket API server. At
 runtime, the `gautada/debian` s6 supervisor starts the base image's cron
-service and the Hermes service, which defaults to the gateway:
+service and two Hermes services:
 
-```text
-hermes gateway run
-```
+| Surface | s6 service | Command | Default port | Purpose |
+|---|---|---|---|---|
+| Hermes CLI | — | `hermes` | — | Interactive CLI and TUI, run on demand |
+| HTTP/WS API server | `hermes-web` | `hermes serve` | 9119 | JSON-RPC/WebSocket backend for the Hermes desktop app |
+| Messaging gateway | `hermes` | `hermes gateway run` | 8642 | OpenAI-compatible API, Paperclip heartbeats |
 
-The service mode is configurable via environment variables — see
-[Service modes](#service-modes) below.
+Both services start automatically under s6 supervision when the container
+boots. The gateway bind address and port are configured in
+`~/.hermes/config.yaml` (supplied by the downstream agent container). The
+HTTP/WS API server binds to `0.0.0.0:9119` with `--skip-build` (web
+distribution is pre-built in the Python package).
 
 Hermes runs as the unprivileged `hermes` user (the base image's `debian` user,
 renamed — following the same pattern as other `gautada` containers). Its home
@@ -50,73 +55,7 @@ The upstream repository and source images can also be overridden with the
 `HERMES_REPOSITORY`, `DEBIAN_IMAGE`, `UV_IMAGE`, and `NODE_IMAGE` build
 arguments.
 
-## Service modes
-
-The container runs a single s6-supervised service whose behaviour is controlled
-by environment variables. No image rebuild is needed to switch modes.
-
-| Variable | Default | Description |
-|---|---|---|
-| `HERMES_MODE` | `gateway` | Which services to run: `gateway`, `dashboard`, or `all` |
-| `HERMES_GATEWAY_URL` | `ws://localhost:9119` | WebSocket URL the dashboard connects to for its backend |
-| `HERMES_DASHBOARD_HOST` | `0.0.0.0` | Address the dashboard binds to (where it listens) |
-| `HERMES_DASHBOARD_PORT` | `8080` | Port the dashboard listens on |
-
-### gateway (default)
-
-Runs only the Hermes gateway. This is the default and matches the previous
-behaviour — no extra configuration required.
-
-```sh
-podman run --detach \
-  --name hermes \
-  --volume hermes-data:/mnt/volumes/data \
-  localhost/hermes:ai
-```
-
-### dashboard
-
-Runs only the web dashboard, connecting to a gateway running elsewhere. Use
-`HERMES_GATEWAY_URL` to point at the remote gateway.
-
-```sh
-podman run --detach \
-  --name hermes-dashboard \
-  --env HERMES_MODE=dashboard \
-  --env HERMES_GATEWAY_URL=ws://hermes.example.com:9119 \
-  --publish 8080:8080 \
-  localhost/hermes:ai
-```
-
-### all
-
-Runs both the gateway and dashboard in the same container. The dashboard
-connects to the co-located gateway at `ws://localhost:9119` by default.
-
-```sh
-podman run --detach \
-  --name hermes \
-  --env HERMES_MODE=all \
-  --volume hermes-data:/mnt/volumes/data \
-  --publish 8080:8080 \
-  --publish 9119:9119 \
-  localhost/hermes:ai
-```
-
-### Sidecar deployment (Kubernetes / pod)
-
-Run the gateway and dashboard as separate containers in the same pod. Within a
-pod, containers share `localhost`, so the dashboard reaches the gateway without
-network exposure beyond the pod.
-
-```text
-Pod:
-  Container A (gateway):   HERMES_MODE=gateway
-  Container B (dashboard): HERMES_MODE=dashboard
-                           HERMES_GATEWAY_URL=ws://localhost:9119
-```
-
-## Initial deployment
+## Running
 
 Create a named volume and start the container:
 
@@ -171,12 +110,13 @@ backup, and secrets at:
 
 ## Networking
 
-The image declares TCP ports `8080` and `9119`. Publishing a port alone does
-not enable or secure an API or dashboard; those services must be configured
-explicitly. Do not expose an unauthenticated Hermes interface directly to the
-internet.
+The image declares TCP port `9119` (HTTP/WS API server). The gateway port
+(default 8642) is configured via `~/.hermes/config.yaml` in the downstream
+agent container. Publishing a port alone does not enable or secure a service;
+configuration must be in place. Do not expose an unauthenticated Hermes
+interface directly to the internet.
 
-To publish a configured service, add the appropriate mapping when creating the
+To publish the services, add the appropriate mappings when creating the
 container, for example:
 
 ```sh

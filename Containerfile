@@ -93,10 +93,11 @@ RUN curl --proto '=https' --tlsv1.2 -sSf https://sh.rustup.rs \
 # ╭――――――――――――――――――――――――――――╮
 # │ FINAL                      │
 # ╰――――――――――――――――――――――――――――╯
-# Only what a running headless Hermes gateway actually needs.
-# No compilers, no dev headers, no Node.js, no web dashboard — this image
-# serves API/WS only. The bind address (0.0.0.0:9119) is set in
-# ~/.hermes/config.yaml, supplied by the downstream agent container.
+# Only what a running headless Hermes instance needs: gateway (port from
+# config.yaml, default 8642) and HTTP/WS API server (port 9119).
+# No compilers, no dev headers, no Node.js — this image serves headless only.
+# The gateway bind address is set in ~/.hermes/config.yaml, supplied by the
+# downstream agent container.
 FROM docker.io/gautada/debian:${DEBIAN_VERSION} as final
 
 # gautada/debian sets USER debian (non-root); switch to root for package
@@ -171,13 +172,15 @@ RUN test -x /usr/bin/container-test \
  && test -x /usr/bin/container-version
 
 # ╭――――――――――――――――――╮
-# │ SERVICE          │
+# │ SERVICES         │
 # ╰――――――――――――――――――╯
-# s6 service runs the gateway only (API/WS server).
-# Bind address configured via ~/.hermes/config.yaml in the downstream container.
+# Two s6-supervised services:
+#   hermes     — messaging gateway (port configured in config.yaml, default 8642)
+#   hermes-web — HTTP/WebSocket API server for the desktop app (port 9119)
 COPY etc/services.d/hermes/run /etc/services.d/hermes/run
-RUN chmod 0755 /etc/services.d/hermes/run \
- && chown -R ${USER}:${USER} /etc/services.d/hermes
+COPY etc/services.d/hermes-web/run /etc/services.d/hermes-web/run
+RUN chmod 0755 /etc/services.d/hermes/run /etc/services.d/hermes-web/run \
+ && chown -R ${USER}:${USER} /etc/services.d/hermes /etc/services.d/hermes-web
 
 # ╭――――――――――――――――――╮
 # │ PAPERCLIP        │
