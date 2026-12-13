@@ -57,7 +57,7 @@ RUN git submodule update --init --recursive \
 # │ WEB DASHBOARD    │
 # ╰――――――――――――――――――╯
 # Build the web dashboard frontend so `hermes dashboard --skip-build` can serve
-# pre-built assets at runtime without needing Node.js in the final image.
+# pre-built assets at runtime without a web build step.
 # pnpm ships in gautada/node; install web workspace dependencies and compile
 # the Vite/Rolldown bundle into hermes_cli/web_dist/.
 # hadolint ignore=DL3016
@@ -111,13 +111,12 @@ RUN curl --proto '=https' --tlsv1.2 -sSf https://sh.rustup.rs \
 # ╰――――――――――――――――――――――――――――╯
 # Runtime image: gateway (port from config.yaml, default 8642) and the web
 # dashboard (port 9119) with pre-built frontend assets from the build stage.
-# No compilers, no dev headers, no Node.js — the dashboard serves pre-compiled
-# static assets via `hermes dashboard --skip-build`.
-# The gateway bind address is set in ~/.hermes/config.yaml, supplied by the
-# downstream agent container.
-FROM docker.io/gautada/debian:${DEBIAN_VERSION} as final
+# Based on gautada/node so Node.js is available at runtime for the dashboard's
+# terminal chat (Ink TUI). The gateway bind address is set in
+# ~/.hermes/config.yaml, supplied by the downstream agent container.
+FROM docker.io/gautada/node:${NODE_VERSION} as final
 
-# gautada/debian sets USER debian (non-root); switch to root for package
+# gautada/node sets USER ryan (non-root); switch to root for package
 # installs, user creation, and service setup.
 USER root
 
@@ -139,8 +138,8 @@ ENV DEBIAN_FRONTEND=noninteractive \
     PATH=/opt/hermes/.venv/bin:/usr/local/bin:/usr/bin:/bin
 
 # Runtime-only packages: git + openssh-client (git/skills/project tools),
-# procps (terminal, process tools), ripgrep (file search). No compiler,
-# no dev headers, no Node.js — the copied .venv brings its own
+# procps (terminal, process tools), ripgrep (file search). Node.js comes
+# from the gautada/node base image; the copied .venv brings its own
 # self-contained Python interpreter.
 RUN printf 'Acquire::Retries "3";\nAcquire::http::Timeout "15";\nAcquire::https::Timeout "15";\n' \
       > /etc/apt/apt.conf.d/99-retry \
@@ -155,9 +154,9 @@ RUN printf 'Acquire::Retries "3";\nAcquire::http::Timeout "15";\nAcquire::https:
 # ╭――――――――――――――――――――╮
 # │ USER               │
 # ╰――――――――――――――――――――╯
-# Rename the base debian user to hermes. Follows the same pattern as other
-# gautada containers (e.g. gautada/homepage).
-ARG OLDUSER=debian
+# Rename the gautada/node user (ryan) to hermes. Follows the same pattern
+# as other gautada containers.
+ARG OLDUSER=ryan
 ARG USER=hermes
 RUN /usr/sbin/usermod -l $USER $OLDUSER \
  && /usr/sbin/usermod -d /home/$USER -m $USER \
@@ -182,7 +181,7 @@ RUN chmod 0755 /usr/bin/container-version
 # ╭――――――――――――――――――╮
 # │ CONTRACT         │
 # ╰――――――――――――――――――╯
-# Verify the gautada/debian base-image contract:
+# Verify the gautada base-image contract (inherited via gautada/node):
 # /usr/bin/container-test  — symlink to container-health (inherited)
 # /usr/bin/container-version — overridden above with hermes version
 RUN test -x /usr/bin/container-test \
