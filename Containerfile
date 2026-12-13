@@ -54,18 +54,20 @@ RUN git submodule update --init --recursive \
  && uv pip install --no-cache-dir --no-deps -e .
 
 # ╭――――――――――――――――――╮
-# │ WEB DASHBOARD    │
+# │ WEB & TUI        │
 # ╰――――――――――――――――――╯
-# Build the web dashboard frontend so `hermes dashboard --skip-build` can serve
-# pre-built assets at runtime without a web build step.
-# pnpm ships in gautada/node; install web workspace dependencies and compile
-# the Vite/Rolldown bundle into hermes_cli/web_dist/.
+# Build the web dashboard and TUI (terminal chat) frontends so the runtime
+# image can serve them without a build step or pnpm/Node dev toolchain.
+#   web  -> hermes_cli/web_dist/   (Vite/Rolldown SPA)
+#   TUI  -> hermes_cli/tui_dist/   (esbuild Node bundle, entry.js)
+# pnpm ships in gautada/node; pin the version the lockfile expects.
 # hadolint ignore=DL3016
 RUN corepack prepare pnpm@12.15.0 --activate \
- && pnpm install --frozen-lockfile --filter web... \
- && HERMES_WEB_BUILD_LIGHT=1 pnpm --dir web run build
+ && pnpm install --frozen-lockfile --filter web... --filter hermes-tui... \
+ && HERMES_WEB_BUILD_LIGHT=1 pnpm --dir web run build \
+ && pnpm --dir ui-tui run build
 
-# Clean up source, caches, and dev artifacts — keep hermes_cli/web_dist/.
+# Clean up source, caches, and dev artifacts — keep hermes_cli/{web,tui}_dist/.
 RUN rm -rf .cache .git /opt/hermes/tests-js \
  && rm -rf /opt/hermes/web /opt/hermes/tests /opt/hermes/docs \
  && rm -rf /opt/hermes/node_modules /opt/hermes/apps \
@@ -132,6 +134,7 @@ LABEL org.opencontainers.image.licenses="MIT"
 ENV DEBIAN_FRONTEND=noninteractive \
     HERMES_WRITE_SAFE_ROOT=/home/hermes/.hermes \
     HERMES_DISABLE_LAZY_INSTALLS=1 \
+    HERMES_NODE=/usr/bin/node \
     PLAYWRIGHT_BROWSERS_PATH=/opt/hermes/.playwright \
     PYTHONUNBUFFERED=1 \
     PYTHONDONTWRITEBYTECODE=1 \
