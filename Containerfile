@@ -61,7 +61,8 @@ RUN git submodule update --init --recursive \
 # pnpm ships in gautada/node; install web workspace dependencies and compile
 # the Vite/Rolldown bundle into hermes_cli/web_dist/.
 # hadolint ignore=DL3016
-RUN pnpm install --frozen-lockfile --filter web... \
+RUN corepack prepare pnpm@12.15.0 --activate \
+ && pnpm install --frozen-lockfile --filter web... \
  && HERMES_WEB_BUILD_LIGHT=1 pnpm --dir web run build
 
 # Clean up source, caches, and dev artifacts — keep hermes_cli/web_dist/.
