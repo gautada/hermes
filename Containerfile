@@ -65,7 +65,11 @@ RUN git submodule update --init --recursive \
 RUN corepack prepare pnpm@12.15.0 --activate \
  && pnpm install --frozen-lockfile --filter web... --filter hermes-tui... \
  && HERMES_WEB_BUILD_LIGHT=1 pnpm --dir web run build \
- && pnpm --dir ui-tui run build
+ && pnpm --dir ui-tui run build \
+ && mkdir -p hermes_cli/tui_dist \
+ && cp -r ui-tui/dist/. hermes_cli/tui_dist/ \
+ && printf '{"type":"module"}\n' > hermes_cli/tui_dist/package.json \
+ && test -f hermes_cli/tui_dist/entry.js
 
 # Clean up source, caches, and dev artifacts — keep hermes_cli/{web,tui}_dist/.
 RUN rm -rf .cache .git /opt/hermes/tests-js \
