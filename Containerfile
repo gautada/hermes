@@ -58,13 +58,11 @@ RUN git submodule update --init --recursive \
 # ╰――――――――――――――――――╯
 # Build the web dashboard frontend so `hermes dashboard --skip-build` can serve
 # pre-built assets at runtime without needing Node.js in the final image.
-# pnpm is pinned in pm/lock.json; install it, fetch web workspace dependencies,
-# and compile the Vite/Rolldown bundle into hermes_cli/web_dist/.
+# pnpm ships in gautada/node; install web workspace dependencies and compile
+# the Vite/Rolldown bundle into hermes_cli/web_dist/.
 # hadolint ignore=DL3016
-RUN npm install -g pnpm@12.15.0 \
- && pnpm install --frozen-lockfile --filter web... \
- && HERMES_WEB_BUILD_LIGHT=1 pnpm --dir web run build \
- && npm uninstall -g pnpm
+RUN pnpm install --frozen-lockfile --filter web... \
+ && HERMES_WEB_BUILD_LIGHT=1 pnpm --dir web run build
 
 # Clean up source, caches, and dev artifacts — keep hermes_cli/web_dist/.
 RUN rm -rf .cache .git /opt/hermes/tests-js \
