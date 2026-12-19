@@ -15,7 +15,7 @@
 
 set -eu
 
-BACKUP_DIR="/mnt/volumes/backups"
+BACKUP_DIR="/mnt/volumes/backup"
 
 # ── argument check ──────────────────────────────────────────────────────────
 if [ $# -lt 1 ] || [ -z "$1" ]; then
