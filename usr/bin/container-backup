@@ -1,0 +1,44 @@
+#!/bin/sh
+#
+# container-backup — back up all SQLite databases in /mnt/volumes/data/.
+#
+# Overrides the no-op /usr/bin/container-backup from gautada/debian.
+# Called every 5 minutes by the debian user's crontab. Each database is
+# backed up using container-sqlite3-backup, which uses SQLite's online
+# backup API for safe concurrent access.
+#
+# Backups are stored in /mnt/volumes/backups/ with an HHMM timestamp
+# prefix that naturally rolls over every 24 hours.
+
+set -eu
+
+DATA_DIR="/mnt/volumes/data"
+BACKUP_BIN="/usr/bin/container-sqlite3-backup"
+
+# ── backup tool available? ──────────────────────────────────────────────────
+if [ ! -x "$BACKUP_BIN" ]; then
+  echo "ERROR: backup utility not found: $BACKUP_BIN" >&2
+  exit 1
+fi
+
+# ── find and back up all .db files ──────────────────────────────────────────
+FOUND=0
+FAILED=0
+
+for DB_FILE in "$DATA_DIR"/*.db; do
+  # Handle the case where the glob matches nothing
+  [ -f "$DB_FILE" ] || continue
+
+  FOUND=$((FOUND + 1))
+  if ! "$BACKUP_BIN" "$DB_FILE"; then
+    FAILED=$((FAILED + 1))
+  fi
+done
+
+if [ "$FOUND" -eq 0 ]; then
+  echo "BACKUP: $(date -Iseconds) — no .db files found in $DATA_DIR"
+else
+  echo "BACKUP: $(date -Iseconds) — completed: $FOUND databases, $FAILED failures"
+fi
+
+exit "$FAILED"

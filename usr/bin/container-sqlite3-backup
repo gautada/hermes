@@ -1,0 +1,62 @@
+#!/bin/sh
+#
+# container-sqlite3-backup — safely back up a single SQLite database.
+#
+# Usage: container-sqlite3-backup <database-path>
+#
+# Produces a backup at /mnt/volumes/backups/HHMM-<filename> using SQLite's
+# online backup API (.backup), which is safe to run against a database with
+# active readers and writers. The HHMM timestamp prefix causes backups to
+# overwrite themselves every 24 hours.
+#
+# Exit codes:
+#   0 — backup succeeded
+#   1 — error (missing argument, file not found, sqlite3 missing, backup failed)
+
+set -eu
+
+BACKUP_DIR="/mnt/volumes/backups"
+
+# ── argument check ──────────────────────────────────────────────────────────
+if [ $# -lt 1 ] || [ -z "$1" ]; then
+  echo "Usage: container-sqlite3-backup <database-path>" >&2
+  exit 1
+fi
+
+DB_PATH="$1"
+
+# ── sqlite3 available? ─────────────────────────────────────────────────────
+if ! command -v sqlite3 >/dev/null 2>&1; then
+  echo "ERROR: sqlite3 is not installed" >&2
+  exit 1
+fi
+
+# ── source file exists? ────────────────────────────────────────────────────
+if [ ! -f "$DB_PATH" ]; then
+  echo "ERROR: database file not found: $DB_PATH" >&2
+  exit 1
+fi
+
+# ── backup directory exists? ───────────────────────────────────────────────
+if [ ! -d "$BACKUP_DIR" ]; then
+  echo "ERROR: backup directory does not exist: $BACKUP_DIR" >&2
+  exit 1
+fi
+
+# ── validate it is a SQLite database ───────────────────────────────────────
+if ! sqlite3 "$DB_PATH" "SELECT 1;" >/dev/null 2>&1; then
+  echo "ERROR: not a valid SQLite database: $DB_PATH" >&2
+  exit 1
+fi
+
+# ── perform backup ─────────────────────────────────────────────────────────
+FILENAME="$(basename "$DB_PATH")"
+TIMESTAMP="$(/bin/date +"%H%M")"
+BACKUP_PATH="${BACKUP_DIR}/${TIMESTAMP}-${FILENAME}"
+
+if sqlite3 "$DB_PATH" ".backup '${BACKUP_PATH}'"; then
+  echo "BACKUP: $(date -Iseconds) — ${DB_PATH} -> ${BACKUP_PATH}"
+else
+  echo "ERROR: backup failed for ${DB_PATH}" >&2
+  exit 1
+fi
