@@ -169,6 +169,8 @@ RUN /usr/sbin/usermod -l $USER $OLDUSER \
  && /usr/sbin/usermod -d /home/$USER -m $USER \
  && /usr/sbin/groupmod -n $USER $OLDUSER \
  && /bin/echo "$USER:$USER" | /usr/sbin/chpasswd \
+ && mv /etc/crontab.$OLDUSER /etc/crontab.$USER \
+ && crontab -u $USER /etc/crontab.$USER \
  && ln -fsv /mnt/volumes/data /home/${USER}/.hermes
 
 COPY --from=build /opt/python /opt/python
