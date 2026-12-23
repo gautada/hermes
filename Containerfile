@@ -185,7 +185,7 @@ RUN /opt/hermes/.venv/bin/python --version \
 # Override the base image's Debian version reporter with the application
 # version expected by the container version and health mechanisms.
 COPY usr/bin/container-version /usr/bin/container-version
-COPY usr/bin/container-backup /usr/bin/container-backup
+# COPY usr/bin/container-backup /usr/bin/container-backup
 COPY usr/bin/container-sqlite3-backup /usr/bin/container-sqlite3-backup
 RUN chmod 0755 /usr/bin/container-version \
               /usr/bin/container-backup \
