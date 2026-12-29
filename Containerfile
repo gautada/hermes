@@ -191,6 +191,7 @@ RUN chmod 0755 /usr/bin/container-version \
               /usr/bin/hermes-backup \
               /usr/bin/container-sqlite3-backup
 COPY etc/crontab.hermes /etc/crontab.hermes
+RUN crontab -u $USER /etc/crontab.$USER 
 
 # ╭――――――――――――――――――╮
 # │ CONTRACT         │
