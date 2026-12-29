@@ -22,4 +22,4 @@ export HERMES_WRITE_SAFE_ROOT
 
 HERMES_BIN="/opt/hermes/.venv/bin/hermes"
 
-exec s6-setuidgid "${APP_USER}" "${HERMES_BIN}" dashboard --host 0.0.0.0 --port 9119 --skip-build --no-open
+exec "${APP_USER}" "${HERMES_BIN}" dashboard --host 0.0.0.0 --port 9119 --skip-build --no-open
