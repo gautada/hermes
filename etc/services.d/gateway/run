@@ -19,4 +19,4 @@ export HERMES_WRITE_SAFE_ROOT
 
 HERMES_BIN="/opt/hermes/.venv/bin/hermes"
 
-exec s6-setuidgid "${APP_USER}" "${HERMES_BIN}" gateway run
+exec "${APP_USER}" "${HERMES_BIN}" gateway run
