@@ -44,7 +44,9 @@ if [ ! -d "$BACKUP_DIR" ]; then
 fi
 
 # ── validate it is a SQLite database ───────────────────────────────────────
-if ! sqlite3 "$DB_PATH" "SELECT 1;" >/dev/null 2>&1; then
+# Read the 16-byte magic header directly — no connection, no lock.
+SQLITE_MAGIC="SQLite format 3"
+if [ "$(dd if="$DB_PATH" bs=1 count=15 2>/dev/null)" != "$SQLITE_MAGIC" ]; then
   echo "ERROR: not a valid SQLite database: $DB_PATH" >&2
   exit 1
 fi
@@ -54,8 +56,12 @@ FILENAME="$(basename "$DB_PATH")"
 TIMESTAMP="$(/bin/date +"%H%M")"
 BACKUP_PATH="${BACKUP_DIR}/${TIMESTAMP}-${FILENAME}"
 
-if sqlite3 "$DB_PATH" ".backup '${BACKUP_PATH}'"; then
+if sqlite3 "$DB_PATH" ".timeout 30000" ".backup '${BACKUP_PATH}'"; then
   echo "BACKUP: $(date -Iseconds) — ${DB_PATH} -> ${BACKUP_PATH}"
+elif command -v python3 >/dev/null 2>&1; then
+  echo "WARN: sqlite3 CLI failed, falling back to Python backup" >&2
+  python3 /mnt/volumes/data/bin/sqlite-backup.py "$DB_PATH" "$BACKUP_PATH"
+  echo "BACKUP: $(date -Iseconds) — ${DB_PATH} -> ${BACKUP_PATH} (python fallback)"
 else
   echo "ERROR: backup failed for ${DB_PATH}" >&2
   exit 1

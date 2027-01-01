@@ -22,18 +22,20 @@ if [ ! -x "$BACKUP_BIN" ]; then
 fi
 
 # ── find and back up all .db files ──────────────────────────────────────────
-FOUND=0
-FAILED=0
+COUNTS=$(mktemp)
+echo "0 0" > "$COUNTS"
 
-for DB_FILE in "$DATA_DIR"/*.db; do
-  # Handle the case where the glob matches nothing
-  [ -f "$DB_FILE" ] || continue
-
+find "$DATA_DIR" -name "*.db" -type f | while IFS= read -r DB_FILE; do
+  read -r FOUND FAILED < "$COUNTS"
   FOUND=$((FOUND + 1))
   if ! "$BACKUP_BIN" "$DB_FILE"; then
     FAILED=$((FAILED + 1))
   fi
+  echo "$FOUND $FAILED" > "$COUNTS"
 done
+
+read -r FOUND FAILED < "$COUNTS"
+rm -f "$COUNTS"
 
 if [ "$FOUND" -eq 0 ]; then
   echo "BACKUP: $(date -Iseconds) — no .db files found in $DATA_DIR"
